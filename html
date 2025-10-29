@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Laberinto de Alicia</title>
+  <style>
+    body{
+      background:linear-gradient(135deg,#f9f7f7,#d6e6f2);
+      font-family:'Trebuchet MS',sans-serif;
+      text-align:center;
+      overflow-y:auto;
+    }
+    h1{margin-top:20px;color:#333;}
+    button{
+      padding:10px 16px;
+      margin:10px;
+      font-size:18px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      background:#c3aed6;
+      transition:transform .2s,background .3s;
+    }
+    button:hover{transform:scale(1.1);background:#a77fc1;}
+    .laberinto{
+      display:grid;
+      margin:20px auto;
+      background:#111;
+      border:5px solid #333;
+      gap:2px;
+      max-width:95%;
+      padding:10px;
+      border-radius:15px;
+      box-shadow:0 0 20px rgba(0,0,0,0.6);
+    }
+    .celda{width:25px;height:25px;border-radius:6px;}
+    .pared{background:#4a148c;}
+    .jugador{background:#fdd835;box-shadow:0 0 10px #fff176;}
+    .meta{background:#00e676;box-shadow:0 0 15px #00e676;}
+  </style>
+</head>
+<body>
+  <h1>🧭 El Laberinto de Alicia</h1>
+  <p>Usa las flechas del teclado para moverte 🡩 🡫 🡪 🡨</p>
+
+  <button onclick="iniciarLaberinto('facil')">Fácil</button>
+  <button onclick="iniciarLaberinto('medio')">Medio</button>
+  <button onclick="iniciarLaberinto('dificil')">Difícil</button>
+  <button onclick="iniciarLaberinto('imposible')">Imposible 😈</button>
+  <button onclick="window.location.href='index.html'">Volver al Menú</button>
+
+  <h2 id="tituloLaberinto"></h2>
+  <div id="laberinto" class="laberinto"></div>
+
+  <script>
+    let jugador={x:0,y:0},meta={x:0,y:0},mapa=[],tamaño=10;
+    function generarLaberinto(nivel){
+      tamaño=(nivel==='facil')?10:(nivel==='medio')?15:(nivel==='dificil')?20:25;
+      const prob=(nivel==='facil')?0.18:(nivel==='medio')?0.28:(nivel==='dificil')?0.36:0.46;
+      mapa=Array.from({length:tamaño},()=>Array.from({length:tamaño},()=>Math.random()<prob?1:0));
+      jugador={x:0,y:0}; meta={x:tamaño-1,y:tamaño-1};
+      mapa[0][0]=0; mapa[meta.y][meta.x]=0;
+      if(!pathExists()) carveGuaranteedPath();
+    }
+    function pathExists(){
+      const vis=Array.from({length:tamaño},()=>Array(tamaño).fill(false));
+      const q=[[0,0]],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+      vis[0][0]=true;
+      while(q.length){
+        const [cx,cy]=q.shift();
+        if(cx===meta.x&&cy===meta.y)return true;
+        for(const [dx,dy] of dirs){
+          const nx=cx+dx,ny=cy+dy;
+          if(nx>=0&&ny>=0&&nx<tamaño&&ny<tamaño&&!vis[ny][nx]&&mapa[ny][nx]===0){
+            vis[ny][nx]=true; q.push([nx,ny]);
+          }
+        }
+      }
+      return false;
+    }
+    function carveGuaranteedPath(){
+      let cx=0,cy=0;
+      while(cx!==meta.x||cy!==meta.y){
+        if(Math.random()<0.5&&cx<meta.x)cx++;else if(cy<meta.y)cy++;
+        mapa[cy][cx]=0;
+        if(Math.random()<0.3){
+          const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+          const [dx,dy]=dirs[Math.floor(Math.random()*dirs.length)];
+          const nx=cx+dx,ny=cy+dy;
+          if(nx>=0&&ny>=0&&nx<tamaño&&ny<tamaño) mapa[ny][nx]=0;
+        }
+      }
+    }
+    function dibujarLaberinto(){
+      const cont=document.getElementById('laberinto');
+      cont.innerHTML='';
+      cont.style.gridTemplateColumns=`repeat(${tamaño},25px)`;
+      for(let y=0;y<tamaño;y++){
+        for(let x=0;x<tamaño;x++){
+          const d=document.createElement('div');
+          d.className='celda';
+          if(mapa[y][x]===1)d.classList.add('pared');
+          if(jugador.x===x&&jugador.y===y)d.classList.add('jugador');
+          if(meta.x===x&&meta.y===y)d.classList.add('meta');
+          cont.appendChild(d);
+        }
+      }
+    }
+    function iniciarLaberinto(nivel){
+      generarLaberinto(nivel);
+      document.getElementById('tituloLaberinto').textContent=`Nivel: ${nivel.toUpperCase()}`;
+      jugador={x:0,y:0};
+      dibujarLaberinto();
+    }
+    document.addEventListener('keydown',(e)=>{
+      const k=e.key; let nx=jugador.x,ny=jugador.y;
+      if(k==='ArrowUp')ny--; if(k==='ArrowDown')ny++;
+      if(k==='ArrowLeft')nx--; if(k==='ArrowRight')nx++;
+      if(nx>=0&&ny>=0&&nx<tamaño&&ny<tamaño&&mapa[ny][nx]===0){
+        jugador.x=nx;jugador.y=ny;
+        dibujarLaberinto();
+        if(nx===meta.x&&ny===meta.y){
+          setTimeout(()=>alert('🎉 ¡Nivel completado!'),150);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
